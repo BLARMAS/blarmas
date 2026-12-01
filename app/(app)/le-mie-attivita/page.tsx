@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import MieAttivita from "../../components/MieAttivita";
 import NuovaAttivita from "../../components/progetti/NuovaAttivita";
 import TitoloPagina from "../../components/ui/TitoloPagina";
@@ -15,7 +16,10 @@ export default async function LeMieAttivitaPage() {
   return (
     <>
       <TitoloPagina titolo="Le mie attività" azione={<NuovaAttivita />} />
-      <MieAttivita attivita={mie} oggi={oggiIso()} />
+      {/* Suspense: la pagina legge il filtro dall'indirizzo (useSearchParams) */}
+      <Suspense fallback={<p className="text-testo-sec">Caricamento…</p>}>
+        <MieAttivita attivita={mie} oggi={oggiIso()} />
+      </Suspense>
     </>
   );
 }

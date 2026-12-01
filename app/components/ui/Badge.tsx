@@ -8,7 +8,7 @@ const toni = {
   primario: "bg-primario-chiaro text-primario",
   successo: "bg-successo-sfondo text-successo",
   attenzione: "bg-attenzione-sfondo text-attenzione",
-  errore: "bg-attenzione-sfondo text-errore",
+  errore: "bg-errore-sfondo text-errore",
 };
 
 // Etichetta di stato a pillola

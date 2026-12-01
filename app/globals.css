@@ -51,3 +51,26 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Tutti i link e i bottoni (e ciò che si clicca come loro) mostrano la "manina".
+   Sta nel layer base: se un componente sceglie un altro cursore (es. cursor-grab sulle card trascinabili) vince il componente. */
+@layer base {
+  a,
+  button,
+  [role="button"],
+  summary,
+  select,
+  label[for],
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="submit"],
+  input[type="file"] {
+    cursor: pointer;
+  }
+
+  /* Solo i campi disattivati (non i bottoni) mostrano il divieto */
+  select:disabled,
+  input:disabled {
+    cursor: not-allowed;
+  }
+}
