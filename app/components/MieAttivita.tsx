@@ -17,7 +17,7 @@ export default function MieAttivita({ attivita, oggi }: { attivita: Attivita[]; 
   const limite = aggiungiGiorni(oggi, 7);
   const aperte = attivita.filter((a) => a.stato !== "Fatto");
   const gruppi = [
-    { nome: "In ritardo", ritardo: true, voci: aperte.filter((a) => a.scadenza && a.scadenza < oggi) },
+    { nome: "Scadute", ritardo: true, voci: aperte.filter((a) => a.scadenza && a.scadenza < oggi) },
     { nome: "Questa settimana", ritardo: false, voci: aperte.filter((a) => a.scadenza && a.scadenza >= oggi && a.scadenza <= limite) },
     { nome: "Più avanti", ritardo: false, voci: aperte.filter((a) => !a.scadenza || a.scadenza > limite) },
     { nome: "Completate", ritardo: false, voci: attivita.filter((a) => a.stato === "Fatto") },

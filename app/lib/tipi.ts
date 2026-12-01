@@ -1,6 +1,6 @@
 // I tipi di dati usati nel sito: descrivono com'è fatta una riga del database.
 
-export type StatoProgetto = "In corso" | "A rischio" | "Completato";
+export type StatoProgetto = "In corso" | "A rischio" | "Scaduto" | "Completato";
 export type Stato = "Da fare" | "In corso" | "Fatto";
 export type Priorita = "Alta" | "Media" | "Bassa";
 export type Ruolo = "admin" | "membro" | "ospite";
@@ -110,4 +110,9 @@ export const formattaEffort = (ore: number) => `${formattaNumero(oreInGiorni(ore
 export function oreRestantiAttivita(a: Pick<Attivita, "ore" | "oreConsumate" | "stato">): number | null {
   if (a.ore === null) return null;
   return a.stato === "Fatto" ? 0 : Math.max(0, a.ore - a.oreConsumate);
+}
+
+// Un'attività è scaduta se non è fatta e la sua scadenza è passata (quella di oggi non è ancora scaduta)
+export function eScaduta(a: { stato: string; scadenza: string | null }, oggi: string): boolean {
+  return a.stato !== "Fatto" && a.scadenza !== null && a.scadenza < oggi;
 }

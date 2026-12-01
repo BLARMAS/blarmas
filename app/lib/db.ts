@@ -76,9 +76,11 @@ type RigaProgetto = {
 };
 
 // Lo stato del progetto si calcola dalle sue attività:
-// Completato = sono tutte fatte; A rischio = ce n'è qualcuna scaduta e non fatta; altrimenti In corso
-function calcolaStato(attivita: RigaProgetto["attivita"], oggi: string): StatoProgetto {
+// Completato = sono tutte fatte; Scaduto = la scadenza del progetto è passata e non è completato;
+// A rischio = ce n'è qualche attività scaduta e non fatta; altrimenti In corso
+function calcolaStato(attivita: RigaProgetto["attivita"], scadenza: string | null, oggi: string): StatoProgetto {
   if (attivita.length > 0 && attivita.every((a) => a.stato === "Fatto")) return "Completato";
+  if (scadenza && scadenza < oggi) return "Scaduto";
   if (attivita.some((a) => a.stato !== "Fatto" && a.scadenza && a.scadenza < oggi)) return "A rischio";
   return "In corso";
 }
@@ -111,7 +113,7 @@ export async function caricaProgetti(organizzazioneId: string, oggi: string): Pr
       oreConsumate,
       oreRestanti: p.ore === null ? null : Math.max(0, p.ore - oreConsumate),
       creato: p.creato_il.slice(0, 10),
-      stato: calcolaStato(p.attivita, oggi),
+      stato: calcolaStato(p.attivita, p.scadenza, oggi),
       avanzamento: p.attivita.length ? Math.round((fatte / p.attivita.length) * 100) : 0,
       totaleAttivita: p.attivita.length,
     };

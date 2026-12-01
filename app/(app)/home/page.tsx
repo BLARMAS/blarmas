@@ -19,7 +19,7 @@ export default async function HomePage() {
   ]);
 
   const aperte = attivita.filter((a) => a.stato !== "Fatto");
-  const inRitardo = aperte.filter((a) => a.scadenza && a.scadenza < oggi).length;
+  const scadute = aperte.filter((a) => a.scadenza && a.scadenza < oggi).length;
   const limite = aggiungiGiorni(oggi, 7);
   const inScadenza = progetti.filter((p) => p.stato !== "Completato" && p.scadenza && p.scadenza >= oggi && p.scadenza <= limite);
   const prossima = aperte
@@ -31,9 +31,9 @@ export default async function HomePage() {
       <h1 className="mb-5 text-[28px] leading-tight font-bold">Buongiorno, {primoNome(sessione.nome)}</h1>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Statistica etichetta="Progetti attivi" valore={String(progetti.filter((p) => p.stato !== "Completato").length)} />
+        <Statistica etichetta="Progetti attivi" valore={String(progetti.filter((p) => p.stato === "In corso" || p.stato === "A rischio").length)} />
         <Statistica etichetta="Attività aperte" valore={String(aperte.length)} />
-        <Statistica etichetta="In ritardo" valore={String(inRitardo)} errore={inRitardo > 0} />
+        <Statistica etichetta="Scadute" valore={String(scadute)} errore={scadute > 0} href="/progetti" />
         <Statistica etichetta="Attività completate" valore={String(attivita.length - aperte.length)} />
       </div>
 

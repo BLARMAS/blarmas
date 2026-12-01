@@ -8,6 +8,7 @@ const colori = {
   "In corso": { barra: "bg-primario", testo: "in corso" },
   Completato: { barra: "bg-successo", testo: "completato" },
   "A rischio": { barra: "bg-attenzione-barra", testo: "a rischio" },
+  Scaduto: { barra: "bg-errore", testo: "scaduto" },
 };
 
 // Timeline (diagramma di Gantt) dei progetti: ogni barra va dall'inizio del progetto (o dalla creazione, se manca) alla sua scadenza.
@@ -81,6 +82,7 @@ export default function TimelineGantt({ progetti, oggi }: { progetti: Progetto[]
         <span>Blu: in corso</span>
         <span>Verde: completato</span>
         <span>Arancio: a rischio</span>
+        <span>Rosso: scaduto</span>
       </p>
     </>
   );

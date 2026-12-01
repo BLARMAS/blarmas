@@ -24,7 +24,7 @@ export default function TabellaCarico({ attivita, oggi }: { attivita: Attivita[]
   const { membri } = useSessione();
   const [periodo, setPeriodo] = useState<Periodo>("quattro-settimane");
   const [aperta, setAperta] = useState<string | null>(null); // la persona di cui si vedono le attività
-  const [vista, setVista] = useState<"tabella" | "calendario">("tabella");
+  const [vista, setVista] = useState<"tabella" | "calendario">("calendario");
 
   const righe = calcolaCarico(membri, attivita, oggi, periodo);
   const capacita = righe[0]?.capacita ?? 0;
@@ -35,7 +35,7 @@ export default function TabellaCarico({ attivita, oggi }: { attivita: Attivita[]
     <>
       <div className="mb-4 flex flex-wrap items-end gap-x-4 gap-y-2">
         <div className="flex gap-1 rounded-xl bg-colonna p-1" role="group" aria-label="Tipo di vista">
-          {(["tabella", "calendario"] as const).map((v) => (
+          {(["calendario", "tabella"] as const).map((v) => (
             <button
               key={v}
               type="button"
@@ -79,7 +79,7 @@ export default function TabellaCarico({ attivita, oggi }: { attivita: Attivita[]
           Non ci sono ancora persone con attività assegnate.
         </p>
       ) : (
-        <Tabella intestazioni={["Persona", "Attività aperte", "Assegnate", "Consumate", "Restanti", "In ritardo", "Carico"]}>
+        <Tabella intestazioni={["Persona", "Attività aperte", "Assegnate", "Consumate", "Restanti", "Scadute", "Carico"]}>
           {righe.map((r) => {
             const colore = r.percentuale === null ? null : coloreCarico(r.percentuale);
             const espansa = aperta === r.membro.id;

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { creaClientBrowser } from "../../lib/supabase/client";
-import { formattaEffort, formattaOre, oreRestantiAttivita, stati, type Attivita, type Stato } from "../../lib/tipi";
+import { eScaduta, formattaEffort, formattaOre, oreRestantiAttivita, stati, type Attivita, type Stato } from "../../lib/tipi";
 import { formattaData } from "../../lib/date";
 import { useRuoli } from "../SessioneContext";
 import Badge from "../ui/Badge";
@@ -14,6 +14,7 @@ import { FinestraNuovaAttivita } from "./NuovaAttivita";
 
 type PannelloProps = {
   attivita: Attivita;
+  oggi: string;
   onChiudi: () => void;
   onCambiaStato: (id: string, stato: Stato) => void;
 };
@@ -30,7 +31,7 @@ function testoRestanti(a: Attivita) {
 const tonoStato = { "Da fare": "attenzione", "In corso": "primario", Fatto: "successo" } as const;
 
 // Pannello laterale con il dettaglio di un'attività
-export default function PannelloAttivita({ attivita, onChiudi, onCambiaStato }: PannelloProps) {
+export default function PannelloAttivita({ attivita, oggi, onChiudi, onCambiaStato }: PannelloProps) {
   const router = useRouter();
   const { puoScrivere } = useRuoli();
   const [finestra, setFinestra] = useState<"modifica" | "elimina" | null>(null);
@@ -108,7 +109,10 @@ export default function PannelloAttivita({ attivita, onChiudi, onCambiaStato }: 
           <dt className="text-testo-sec">Inizio</dt>
           <dd>{attivita.inizio ? formattaData(attivita.inizio, "lunga") : "Non indicato"}</dd>
           <dt className="text-testo-sec">Scadenza</dt>
-          <dd>{formattaData(attivita.scadenza, "lunga")}</dd>
+          <dd className={eScaduta(attivita, oggi) ? "font-bold text-errore" : ""}>
+            {formattaData(attivita.scadenza, "lunga")}
+            {eScaduta(attivita, oggi) && " · Scaduta"}
+          </dd>
           <dt className="text-testo-sec">Priorità</dt>
           <dd>{attivita.priorita}</dd>
           <dt className="text-testo-sec">Effort</dt>
