@@ -16,6 +16,7 @@ export default function BarraAdmin({ onApriMenu, menuAperto }: BarraAdminProps) 
     <header className="sticky top-0 z-30 flex h-16 items-center gap-3 bg-admin px-4 text-white">
       {/* Bottone menu: solo su schermo stretto */}
       <button
+        id="bottone-menu"
         type="button"
         onClick={onApriMenu}
         aria-label="Apri il menu"

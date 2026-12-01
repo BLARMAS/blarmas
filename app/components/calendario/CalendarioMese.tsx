@@ -32,7 +32,7 @@ export default function CalendarioMese({ eventi, oggi }: { eventi: Evento[]; ogg
   return (
     <>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[28px] leading-tight font-bold">
+        <h1 aria-live="polite" className="text-[28px] leading-tight font-bold">
           {NOMI_MESI[mese]} {anno}
         </h1>
         <div className="flex gap-2">
@@ -80,11 +80,16 @@ export default function CalendarioMese({ eventi, oggi }: { eventi: Evento[]; ogg
                         eOggi ? "bg-primario-chiaro" : cella.fuori ? "bg-sfondo text-testo-sec" : ""
                       }`}
                     >
-                      <span className={eOggi ? "font-bold text-primario" : ""}>{cella.giorno}</span>
+                      <span className={eOggi ? "font-bold text-primario" : ""}>
+                        {cella.giorno}
+                        {eOggi && <span className="sr-only"> (oggi)</span>}
+                        {cella.fuori && <span className="sr-only"> (altro mese)</span>}
+                      </span>
                       <ul className="mt-1 space-y-1">
                         {delGiorno.map((e) => (
                           <li key={e.id} className={`rounded px-2 py-1 text-xs font-semibold ${coloriEvento[e.fatto ? "fatto" : "aperta"]}`}>
                             {e.titolo}
+                            <span className="sr-only">{e.fatto ? " (fatta)" : " (da fare)"}</span>
                           </li>
                         ))}
                       </ul>

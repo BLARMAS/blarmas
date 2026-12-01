@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { creaClientBrowser } from "../../lib/supabase/client";
 import { formattaEffort, formattaOre, oreRestantiAttivita, stati, type Attivita, type Stato } from "../../lib/tipi";
 import { formattaData } from "../../lib/date";
@@ -9,6 +9,7 @@ import { useRuoli } from "../SessioneContext";
 import Badge from "../ui/Badge";
 import Bottone from "../ui/Bottone";
 import FinestraConferma from "../ui/FinestraConferma";
+import { useBloccoFocus } from "../ui/useBloccoFocus";
 import { FinestraNuovaAttivita } from "./NuovaAttivita";
 
 type PannelloProps = {
@@ -34,10 +35,16 @@ export default function PannelloAttivita({ attivita, onChiudi, onCambiaStato }: 
   const { puoScrivere } = useRuoli();
   const [finestra, setFinestra] = useState<"modifica" | "elimina" | null>(null);
   const chiudiRef = useRef<HTMLButtonElement>(null);
+  const pannelloRef = useRef<HTMLElement>(null);
+  const idTitolo = useId();
+  useBloccoFocus(pannelloRef); // Tab resta dentro il pannello
 
   // All'apertura il focus va sul bottone di chiusura (una sola volta)
+  // Alla chiusura il focus torna alla card o alla riga che l'ha aperto
   useEffect(() => {
+    const aperto = document.activeElement as HTMLElement | null;
     chiudiRef.current?.focus();
+    return () => aperto?.focus();
   }, []);
 
   // Con Esc il pannello si chiude
@@ -55,9 +62,10 @@ export default function PannelloAttivita({ attivita, onChiudi, onCambiaStato }: 
       <button type="button" aria-label="Chiudi il pannello" tabIndex={-1} onClick={onChiudi} className="absolute inset-0 bg-black/30" />
 
       <aside
+        ref={pannelloRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="titolo-pannello"
+        aria-labelledby={idTitolo}
         className="relative h-full w-full max-w-[460px] overflow-y-auto bg-superficie p-6 shadow-xl sm:p-7"
       >
         <div className="flex items-center justify-between">
@@ -73,7 +81,7 @@ export default function PannelloAttivita({ attivita, onChiudi, onCambiaStato }: 
           </button>
         </div>
 
-        <h2 id="titolo-pannello" className="mt-3 text-[22px] leading-tight font-bold">
+        <h2 id={idTitolo} className="mt-3 text-[22px] leading-tight font-bold">
           {attivita.titolo}
         </h2>
 

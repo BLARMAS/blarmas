@@ -22,7 +22,7 @@ export default function SelettoreOrganizzazione() {
           router.push("/home");
           router.refresh();
         }}
-        className="h-11 max-w-48 rounded-lg border border-admin-bordo bg-admin-campo px-3 text-sm font-medium text-white"
+        className="h-11 max-w-48 rounded-lg border border-admin-contorno bg-admin-campo px-3 text-sm font-medium text-white"
       >
         {organizzazioni.map((o) => (
           <option key={o.id} value={o.id}>

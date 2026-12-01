@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { FinestraNuovaAttivita } from "../progetti/NuovaAttivita";
 import { FinestraNuovoProgetto } from "../progetti/NuovoProgetto";
 import { FinestraInvito } from "../team/InvitaPersone";
 import { useRuoli } from "../SessioneContext";
+import { useMenuATendina } from "../ui/useMenuATendina";
 
 type Finestra = "progetto" | "attivita" | "invito";
 
@@ -24,20 +25,8 @@ export default function MenuNuovo() {
   const riquadroRef = useRef<HTMLDivElement>(null);
   const bottoneRef = useRef<HTMLButtonElement>(null);
 
-  // Il menu si chiude con Esc oppure cliccando fuori
-  useEffect(() => {
-    if (!aperto) return;
-    const conEsc = (e: KeyboardEvent) => e.key === "Escape" && setAperto(false);
-    const conClic = (e: MouseEvent) => {
-      if (!riquadroRef.current?.contains(e.target as Node)) setAperto(false);
-    };
-    window.addEventListener("keydown", conEsc);
-    document.addEventListener("mousedown", conClic);
-    return () => {
-      window.removeEventListener("keydown", conEsc);
-      document.removeEventListener("mousedown", conClic);
-    };
-  }, [aperto]);
+  // Esc, clic fuori, Tab fuori e frecce (vedi useMenuATendina)
+  useMenuATendina(aperto, () => setAperto(false), riquadroRef, bottoneRef);
 
   // Chiusa la finestra, il focus torna al bottone "+ Nuovo" (la voce del menu non esiste più)
   function chiudiFinestra() {
@@ -53,7 +42,7 @@ export default function MenuNuovo() {
         ref={bottoneRef}
         type="button"
         aria-expanded={aperto}
-        aria-haspopup="true"
+        aria-controls="menu-nuovo"
         onClick={() => setAperto(!aperto)}
         className="inline-flex min-h-11 items-center justify-center rounded-lg bg-white px-4 text-sm font-semibold text-admin hover:bg-primario-chiaro"
       >
@@ -61,7 +50,7 @@ export default function MenuNuovo() {
       </button>
 
       {aperto && (
-        <ul className="absolute top-13 right-0 z-40 w-48 rounded-xl border border-bordo bg-superficie p-1.5 text-testo shadow-lg">
+        <ul id="menu-nuovo" className="absolute top-13 right-0 z-40 w-48 rounded-xl border border-bordo bg-superficie p-1.5 text-testo shadow-lg">
           {voci.map((voce) => (
             <li key={voce.finestra}>
               <button

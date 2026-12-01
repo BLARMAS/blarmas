@@ -29,6 +29,7 @@ export default function MiniCalendario({ eventi, oggi: oggiIso, prossimo }: Prop
       </div>
 
       <table className="mt-4 w-full table-fixed text-center text-sm">
+        <caption className="sr-only">Giorni del mese con le scadenze</caption>
         <thead>
           <tr>
             {giorniSettimana.map((g) => (
@@ -57,6 +58,8 @@ export default function MiniCalendario({ eventi, oggi: oggiIso, prossimo }: Prop
                       }`}
                     >
                       {cella.giorno}
+                      {oggi && <span className="sr-only"> (oggi)</span>}
+                      {evidenziato && <span className="sr-only"> (c&apos;è una scadenza)</span>}
                     </div>
                   </td>
                 );

@@ -16,7 +16,7 @@ export default function Ricerca() {
         name="ricerca"
         type="search"
         placeholder="Cerca progetti, attività, persone"
-        className="h-11 w-full rounded-lg bg-admin-campo px-3.5 text-sm text-white placeholder:text-slate-300"
+        className="h-11 w-full rounded-lg border border-admin-contorno bg-admin-campo px-3.5 text-sm text-white placeholder:text-slate-300"
       />
     </form>
   );

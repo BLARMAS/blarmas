@@ -8,7 +8,7 @@
   --color-sfondo: #f6f7f9;
   --color-superficie: #ffffff;
   --color-bordo: #e3e6eb;
-  --color-bordo-campo: #c9ced6;
+  --color-bordo-campo: #7d8594; /* contrasto 3:1 con lo sfondo, richiesto per i bordi dei campi */
   --color-testo: #1a1d23;
   --color-testo-sec: #5a6272;
   --color-primario: #1f4fd8;
@@ -16,6 +16,7 @@
   --color-admin: #11213f;
   --color-admin-campo: #1a2d52;
   --color-admin-bordo: #3a4a6b;
+  --color-admin-contorno: #7186b0; /* bordo dei campi nella barra scura (3:1) */
   --color-successo: #1d6b3a;
   --color-successo-sfondo: #e3f5ea;
   --color-attenzione: #8a5200;
@@ -36,4 +37,16 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-primario);
   outline-offset: 2px;
+}
+
+/* Chi ha chiesto meno animazioni nelle impostazioni del sistema non le vede */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

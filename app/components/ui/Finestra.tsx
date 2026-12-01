@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
+import { useBloccoFocus } from "./useBloccoFocus";
 
 type FinestraProps = {
   titolo: string;
@@ -11,6 +12,8 @@ type FinestraProps = {
 // Finestra al centro dello schermo (per i moduli "Nuovo ...")
 export default function Finestra({ titolo, onChiudi, children }: FinestraProps) {
   const riquadroRef = useRef<HTMLDivElement>(null);
+  const idTitolo = useId(); // id unico: più finestre non si scambiano il titolo
+  useBloccoFocus(riquadroRef); // Tab resta dentro la finestra
 
   // All'apertura il focus va sul primo campo; alla chiusura torna al bottone che l'ha aperta
   useEffect(() => {
@@ -24,7 +27,11 @@ export default function Finestra({ titolo, onChiudi, children }: FinestraProps) 
 
   // Con Esc la finestra si chiude
   useEffect(() => {
-    const conEsc = (e: KeyboardEvent) => e.key === "Escape" && onChiudi();
+    const conEsc = (e: KeyboardEvent) => {
+      // Con più finestre impilate, Esc chiude solo quella in cima (la sua è l'ultima nel documento)
+      const tutte = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+      if (e.key === "Escape" && tutte[tutte.length - 1] === riquadroRef.current) onChiudi();
+    };
     window.addEventListener("keydown", conEsc);
     return () => window.removeEventListener("keydown", conEsc);
   }, [onChiudi]);
@@ -38,11 +45,11 @@ export default function Finestra({ titolo, onChiudi, children }: FinestraProps) 
         ref={riquadroRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="titolo-finestra"
+        aria-labelledby={idTitolo}
         className="relative max-h-full w-full max-w-[480px] overflow-y-auto rounded-xl bg-superficie p-6 text-testo shadow-xl"
       >
         <div className="mb-4 flex items-start justify-between gap-3">
-          <h2 id="titolo-finestra" className="text-[22px] leading-tight font-bold">
+          <h2 id={idTitolo} className="text-[22px] leading-tight font-bold">
             {titolo}
           </h2>
           <button

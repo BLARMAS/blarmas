@@ -30,7 +30,7 @@ export default function Sidebar({ aperta, onChiudi }: SidebarProps) {
           aperta ? "translate-x-0" : "invisible -translate-x-full"
         }`}
       >
-        <nav aria-label="Menu principale">
+        <nav id="menu-principale" aria-label="Menu principale">
           <ul className="space-y-1">
             {vociMenu.map((voce) => {
               const attiva = percorso === voce.href || percorso.startsWith(`${voce.href}/`);
