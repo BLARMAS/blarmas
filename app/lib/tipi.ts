@@ -116,3 +116,10 @@ export function oreRestantiAttivita(a: Pick<Attivita, "ore" | "oreConsumate" | "
 export function eScaduta(a: { stato: string; scadenza: string | null }, oggi: string): boolean {
   return a.stato !== "Fatto" && a.scadenza !== null && a.scadenza < oggi;
 }
+
+// Un progetto è "in scadenza" se non è completato né scaduto e la scadenza cade nei prossimi 14 giorni (oggi compreso)
+export function inScadenza(p: { stato: string; scadenza: string | null }, oggi: string): boolean {
+  if (p.stato === "Completato" || p.stato === "Scaduto" || p.scadenza === null) return false;
+  const giorni = Math.round((Date.parse(`${p.scadenza}T12:00:00Z`) - Date.parse(`${oggi}T12:00:00Z`)) / 86_400_000);
+  return giorni >= 0 && giorni <= 14;
+}

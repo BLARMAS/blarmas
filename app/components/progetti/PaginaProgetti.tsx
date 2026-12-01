@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { formattaData } from "../../lib/date";
 import {
   formattaEffort,
   formattaOre,
+  inScadenza,
   type Progetto,
   type StatoProgetto,
 } from "../../lib/tipi";
@@ -28,73 +29,110 @@ const coloreBarra: Record<StatoProgetto, string> = {
   Completato: "bg-successo",
 };
 
+export type Filtro =
+  "tutti" | "attivi" | "in-scadenza" | "scaduti" | "completati";
+const filtriValidi: Filtro[] = [
+  "tutti",
+  "attivi",
+  "in-scadenza",
+  "scaduti",
+  "completati",
+];
+
 type Props = {
   progetti: Progetto[];
+  oggi: string;
 };
 
 // Contenuto della pagina Progetti (i dati arrivano dal server)
-export default function PaginaProgetti({ progetti }: Props) {
-  // I tre numeri non si sovrappongono: attivi (in corso o a rischio), scaduti e completati
-  const attivi = progetti.filter(
-    (p) => p.stato === "In corso" || p.stato === "A rischio",
-  ).length;
-  const scaduti = progetti.filter((p) => p.stato === "Scaduto").length;
-  const completati = progetti.filter((p) => p.stato === "Completato").length;
+export default function PaginaProgetti({ progetti, oggi }: Props) {
+  // Il filtro sta nell'indirizzo (?filtro=...): un link può portare già su un filtro, mentre
+  // entrando in Progetti senza filtro si parte sempre dai progetti attivi, qualunque cosa si fosse scelto prima.
+  const parametro = useSearchParams().get("filtro");
+  const filtro = filtriValidi.find((f) => f === parametro) ?? "attivi";
 
-  // Cliccando un riquadro si vedono solo quei progetti; "Tutti" li mostra tutti
-  const [filtro, setFiltro] = useState<
-    "attivi" | "scaduti" | "completati" | null
-  >("attivi"); // all'apertura si vedono i progetti attivi
-  const statiDelFiltro = {
-    attivi: ["In corso", "A rischio"],
-    scaduti: ["Scaduto"],
-    completati: ["Completato"],
+  // Cliccando un riquadro si vedono solo quei progetti; "Tutti" li mostra tutti.
+  // L'indirizzo si aggiorna senza ricaricare la pagina.
+  function scegli(f: Filtro) {
+    window.history.replaceState(
+      null,
+      "",
+      f === "attivi" ? "/progetti" : `/progetti?filtro=${f}`,
+    );
+  }
+
+  // "In scadenza" è una parte dei progetti attivi: un progetto vicino alla scadenza è anche attivo
+  const sceglie: Record<Exclude<Filtro, "tutti">, (p: Progetto) => boolean> = {
+    "in-scadenza": (p) => inScadenza(p, oggi),
+    scaduti: (p) => p.stato === "Scaduto",
+    completati: (p) => p.stato === "Completato",
+    // Attivi = in corso o a rischio, anche quando la scadenza è vicina
+    attivi: (p) => p.stato === "In corso" || p.stato === "A rischio",
   };
-  const visibili = filtro
-    ? progetti.filter((p) => statiDelFiltro[filtro].includes(p.stato))
-    : progetti;
-  const scegli = (f: "attivi" | "scaduti" | "completati" | null) =>
-    setFiltro(f);
+  const conta = (f: Exclude<Filtro, "tutti">) =>
+    progetti.filter(sceglie[f]).length;
+  const visibili =
+    filtro === "tutti" ? progetti : progetti.filter(sceglie[filtro]);
+
+  // I riquadri-filtro: etichetta, colore e numero
+  const riquadri: {
+    filtro: Filtro;
+    etichetta: string;
+    tono: "neutro" | "primario" | "attenzione" | "errore" | "successo";
+    valore: number;
+  }[] = [
+    {
+      filtro: "tutti",
+      etichetta: "Tutti i progetti",
+      tono: "neutro",
+      valore: progetti.length,
+    },
+    {
+      filtro: "attivi",
+      etichetta: "Progetti attivi",
+      tono: "primario",
+      valore: conta("attivi"),
+    },
+    {
+      filtro: "in-scadenza",
+      etichetta: "In scadenza (14 giorni)",
+      tono: "attenzione",
+      valore: conta("in-scadenza"),
+    },
+    {
+      filtro: "scaduti",
+      etichetta: "Progetti scaduti",
+      tono: "errore",
+      valore: conta("scaduti"),
+    },
+    {
+      filtro: "completati",
+      etichetta: "Progetti completati",
+      tono: "successo",
+      valore: conta("completati"),
+    },
+  ];
 
   return (
     <>
       <TitoloPagina titolo="Progetti" azione={<NuovoProgetto />} />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Statistica
-          etichetta="Tutti i progetti"
-          valore={String(progetti.length)}
-          tono="neutro"
-          onClick={() => scegli(null)}
-          selezionata={filtro === null}
-        />
-        <Statistica
-          etichetta="Progetti attivi"
-          valore={String(attivi)}
-          tono="primario"
-          onClick={() => scegli("attivi")}
-          selezionata={filtro === "attivi"}
-        />
-        <Statistica
-          etichetta="Progetti scaduti"
-          valore={String(scaduti)}
-          errore={scaduti > 0}
-          tono="errore"
-          onClick={() => scegli("scaduti")}
-          selezionata={filtro === "scaduti"}
-        />
-        <Statistica
-          etichetta="Progetti completati"
-          valore={String(completati)}
-          tono="successo"
-          onClick={() => scegli("completati")}
-          selezionata={filtro === "completati"}
-        />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        {riquadri.map((r) => (
+          <Statistica
+            key={r.filtro}
+            etichetta={r.etichetta}
+            valore={String(r.valore)}
+            tono={r.tono}
+            onClick={() => scegli(r.filtro)}
+            selezionata={filtro === r.filtro}
+          />
+        ))}
       </div>
 
       {/* Annuncia agli screen reader quanti progetti si vedono dopo aver scelto un filtro */}
       <p role="status" className="mt-4 text-sm text-testo-sec">
-        {filtro &&
+        {filtro !== "tutti" &&
           `Mostrati ${visibili.length} ${visibili.length === 1 ? "progetto" : "progetti"} su ${progetti.length}.`}
       </p>
 
@@ -124,7 +162,12 @@ export default function PaginaProgetti({ progetti }: Props) {
                     {p.nome}
                   </Link>
                 </h2>
-                <Badge testo={p.stato} tono={tonoStato[p.stato]} />
+                {/* Se la scadenza è vicina l'etichetta è "In scadenza" (al posto di "In corso" o "A rischio") */}
+                {inScadenza(p, oggi) ? (
+                  <Badge testo="In scadenza" tono="attenzione" />
+                ) : (
+                  <Badge testo={p.stato} tono={tonoStato[p.stato]} />
+                )}
               </div>
               <div className="mt-3">
                 <BarraProgresso
