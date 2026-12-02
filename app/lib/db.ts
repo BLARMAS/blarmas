@@ -9,6 +9,14 @@ import { nomeMembro } from "./tipi";
 // Le regole di sicurezza (RLS) fanno vedere solo i dati della propria organizzazione:
 // il filtro sull'organizzazione serve a scegliere quale, se la persona ne ha più d'una.
 
+// Le sotto-attività richiedono la migrazione "sotto_attivita" sul database. Finché non è applicata
+// (o se la domanda al database non riesce) l'app funziona esattamente come prima, senza sotto-attività.
+const sottoAttivitaDisponibili = cache(async (): Promise<boolean> => {
+  const supabase = await creaClientServer();
+  const { error } = await supabase.from("attivita").select("attivita_padre_id").limit(1);
+  return !error;
+});
+
 // Chi è collegato, in quale organizzazione lavora, e le sue persone e progetti.
 // "cache" evita di rifare le stesse domande al database più volte nella stessa visita.
 export const caricaSessione = cache(async (): Promise<Sessione | null> => {
@@ -37,13 +45,18 @@ export const caricaSessione = cache(async (): Promise<Sessione | null> => {
   const corrente = lista.find((m) => m.organizzazione_id === scelta) ?? lista[0];
   const orgId = corrente.organizzazione_id;
 
+  const conSotto = await sottoAttivitaDisponibili();
+  // Ore e conteggi dei progetti guardano solo le attività "madre" (se le sotto-attività esistono)
+  let domandaProgetti = supabase.from("progetti").select("id, nome, ore, inizio, scadenza, attivita(ore)");
+  if (conSotto) domandaProgetti = domandaProgetti.is("attivita.attivita_padre_id", null);
+
   const [{ data: membri }, { data: progetti }] = await Promise.all([
     supabase
       .from("membri")
       .select("id, nome, email, ruolo, stato, segnaposto, utente_id")
       .eq("organizzazione_id", orgId)
       .order("creato_il"),
-    supabase.from("progetti").select("id, nome, ore, attivita(ore)").eq("organizzazione_id", orgId).order("creato_il"),
+    domandaProgetti.eq("organizzazione_id", orgId).order("creato_il"),
   ]);
 
   return {
@@ -54,12 +67,13 @@ export const caricaSessione = cache(async (): Promise<Sessione | null> => {
     ruolo: corrente.ruolo,
     organizzazioneId: orgId,
     organizzazioneNome: corrente.organizzazioni.nome,
+    sottoAttivitaDisponibili: conSotto,
     organizzazioni: lista.map((m) => ({ id: m.organizzazione_id, nome: m.organizzazioni.nome })),
     // Dell'id dell'account si tiene solo "esiste o no": al browser non serve altro
     membri: ((membri ?? []) as (Omit<Membro, "registrato"> & { utente_id: string | null })[]).map(
       ({ utente_id, ...m }) => ({ ...m, registrato: utente_id !== null }),
     ),
-    progetti: ((progetti ?? []) as { id: string; nome: string; ore: number | null; attivita: { ore: number | null }[] }[]).map(
+    progetti: ((progetti ?? []) as { id: string; nome: string; ore: number | null; inizio: string | null; scadenza: string | null; attivita: { ore: number | null }[] }[]).map(
       ({ attivita, ...p }) => ({ ...p, orePianificate: attivita.reduce((somma, a) => somma + (a.ore ?? 0), 0) }),
     ),
   };
@@ -87,11 +101,11 @@ function calcolaStato(attivita: RigaProgetto["attivita"], scadenza: string | nul
 
 export async function caricaProgetti(organizzazioneId: string, oggi: string): Promise<Progetto[]> {
   const supabase = await creaClientServer();
-  const { data } = await supabase
+  let domanda = supabase
     .from("progetti")
-    .select("id, nome, inizio, scadenza, ore, creato_il, attivita(stato, scadenza, ore, ore_consumate)")
-    .eq("organizzazione_id", organizzazioneId)
-    .order("creato_il");
+    .select("id, nome, inizio, scadenza, ore, creato_il, attivita(stato, scadenza, ore, ore_consumate)");
+  if (await sottoAttivitaDisponibili()) domanda = domanda.is("attivita.attivita_padre_id", null);
+  const { data } = await domanda.eq("organizzazione_id", organizzazioneId).order("creato_il");
 
   return ((data ?? []) as RigaProgetto[]).map((p) => {
     const fatte = p.attivita.filter((a) => a.stato === "Fatto").length;
@@ -133,20 +147,23 @@ type RigaAttivita = {
   ore: number | null;
   ore_consumate: number;
   assegnatario_id: string | null;
+  attivita_padre_id?: string | null; // c'è solo se il database ha le sotto-attività
 };
 
 // Le attività dell'organizzazione (di un solo progetto, se si indica progettoId)
 export async function caricaAttivita(sessione: Sessione, progettoId?: string): Promise<Attivita[]> {
   const supabase = await creaClientServer();
+  const colonne = "id, progetto_id, titolo, descrizione, stato, priorita, inizio, scadenza, etichette, ore, ore_consumate, assegnatario_id";
   let domanda = supabase
     .from("attivita")
-    .select("id, progetto_id, titolo, descrizione, stato, priorita, inizio, scadenza, etichette, ore, ore_consumate, assegnatario_id")
+    .select(sessione.sottoAttivitaDisponibili ? `${colonne}, attivita_padre_id` : colonne)
     .eq("organizzazione_id", sessione.organizzazioneId)
     .order("creata_il");
   if (progettoId) domanda = domanda.eq("progetto_id", progettoId);
   const { data } = await domanda;
 
-  return ((data ?? []) as RigaAttivita[]).map((a) => {
+  const righe = (data ?? []) as unknown as RigaAttivita[];
+  const converti = (a: RigaAttivita): Attivita => {
     const persona = sessione.membri.find((m) => m.id === a.assegnatario_id);
     return {
       id: a.id,
@@ -163,8 +180,18 @@ export async function caricaAttivita(sessione: Sessione, progettoId?: string): P
       oreConsumate: a.ore_consumate,
       assegnatarioId: a.assegnatario_id,
       assegnatario: persona ? nomeMembro(persona) : "Nessuno",
+      padreId: a.attivita_padre_id ?? null,
+      sottoAttivita: [],
     };
-  });
+  };
+
+  // Gli elenchi, il calendario, il carico e le ore dei progetti usano solo le attività "madre".
+  // Le sotto-attività si vedono dentro la madre (e nel suo contatore).
+  const madri = righe.filter((a) => !a.attivita_padre_id).map(converti);
+  for (const figlia of righe.filter((a) => a.attivita_padre_id)) {
+    madri.find((m) => m.id === figlia.attivita_padre_id)?.sottoAttivita.push(converti(figlia));
+  }
+  return madri;
 }
 
 // I promemoria personali di chi è collegato

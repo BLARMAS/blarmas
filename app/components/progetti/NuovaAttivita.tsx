@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { creaClientBrowser } from "../../lib/supabase/client";
 import {
-  formattaEffort,
+  formattaOreEGiorni,
   formattaOre,
   nomeMembro,
   prioritaPossibili,
@@ -25,15 +25,20 @@ type Props = {
   progettoId?: string;
   onChiudi: () => void;
   attivita?: Attivita; // se c'è, la finestra serve a MODIFICARE quell'attività
+  padre?: Attivita; // se c'è, si crea una SOTTO-attività di questa attività
 };
 
 // La finestra con il modulo: crea un'attività nuova, oppure ne modifica una esistente.
 // Se non si sa già il progetto (menu "+ Nuovo" in alto), chiede di sceglierlo.
 export function FinestraNuovaAttivita({
-  progettoId,
+  progettoId: progettoIdPassato,
   onChiudi: chiudi,
   attivita,
+  padre,
 }: Props) {
+  // Una sotto-attività sta sempre nel progetto della sua madre
+  const progettoId = padre?.progettoId ?? progettoIdPassato;
+  const eSottoAttivita = !!padre || !!attivita?.padreId;
   const router = useRouter();
   const { organizzazioneId, progetti, membri } = useSessione();
   const [errore, setErrore] = useState("");
@@ -54,7 +59,7 @@ export function FinestraNuovaAttivita({
   const progetto = progetti.find((p) => p.id === progettoScelto);
   // Ore assegnate alle altre attività del progetto + quelle di questa (senza contare due volte l'attività che si sta modificando)
   const totaleConQuesta =
-    progetto && oreAssegnate !== null
+    progetto && !eSottoAttivita && oreAssegnate !== null
       ? progetto.orePianificate -
         (attivita && attivita.progettoId === progetto.id
           ? (attivita.ore ?? 0)
@@ -64,7 +69,15 @@ export function FinestraNuovaAttivita({
 
   return (
     <Finestra
-      titolo={attivita ? "Modifica attività" : "Nuova attività"}
+      titolo={
+        eSottoAttivita
+          ? attivita
+            ? "Modifica sotto-attività"
+            : "Nuova sotto-attività"
+          : attivita
+            ? "Modifica attività"
+            : "Nuova attività"
+      }
       onChiudi={chiudi}
     >
       {!attivita && !progettoId && progetti.length === 0 ? (
@@ -128,6 +141,7 @@ export function FinestraNuovaAttivita({
               : await tabella.insert({
                   ...campi,
                   organizzazione_id: organizzazioneId,
+                  ...(padre ? { attivita_padre_id: padre.id } : {}),
                   progetto_id:
                     progettoId ?? String(dati.get("attivita-progetto")),
                 });
@@ -226,28 +240,42 @@ export function FinestraNuovaAttivita({
           )}
 
           <div className="grid gap-4 sm:grid-cols-2">
+            {/* Una nuova attività parte con le date del progetto, ma si possono cambiare.
+                Cambiando progetto nel menu le date ripartono da quelle del nuovo progetto. */}
             <Campo
+              key={attivita ? "inizio" : `inizio-${progettoScelto}`}
               id="attivita-inizio"
               etichetta="Data di inizio"
               tipo="date"
-              valoreIniziale={attivita?.inizio ?? undefined}
+              valoreIniziale={
+                attivita
+                  ? (attivita.inizio ?? undefined)
+                  : (padre?.inizio ?? progetto?.inizio ?? undefined)
+              }
             />
             <Campo
+              key={attivita ? "scadenza" : `scadenza-${progettoScelto}`}
               id="attivita-scadenza"
               etichetta="Scadenza"
               tipo="date"
-              valoreIniziale={attivita?.scadenza ?? undefined}
+              valoreIniziale={
+                attivita
+                  ? (attivita.scadenza ?? undefined)
+                  : (padre?.scadenza ?? progetto?.scadenza ?? undefined)
+              }
               obbligatorio
             />
           </div>
           <CampoEffort
             id="attivita-effort"
+            oreAlPrimoPosto
             etichetta="Effort dell'attività"
             oreIniziali={attivita?.ore}
             onCambia={setOreAssegnate}
           />
           <CampoEffort
             id="attivita-consumate"
+            oreAlPrimoPosto
             etichetta="Effort già consumato"
             oreIniziali={attivita?.oreConsumate ?? 0}
             onCambia={setOreConsumate}
@@ -266,7 +294,7 @@ export function FinestraNuovaAttivita({
                 ? `Hai superato le ore assegnate di ${formattaOre(consumate - oreAssegnate)}`
                 : attivita?.stato === "Fatto"
                   ? "Attività conclusa: non restano ore"
-                  : `Restano ${formattaEffort(oreAssegnate - consumate)}`}
+                  : `Restano ${formattaOreEGiorni(oreAssegnate - consumate)}`}
             </p>
           )}
           {/* Avviso sulle ore del progetto: non blocca, informa */}

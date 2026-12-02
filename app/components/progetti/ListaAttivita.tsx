@@ -6,6 +6,7 @@ import {
 } from "../../lib/tipi";
 import { formattaData } from "../../lib/date";
 import { Cella, Tabella } from "../ui/Tabella";
+import { ContatoreSottoAttivita } from "./SottoAttivita";
 
 const coloreStato = {
   "Da fare": "",
@@ -61,6 +62,7 @@ export default function ListaAttivita({
                 {formattaOre(a.ore)}
               </span>
             )}
+            <ContatoreSottoAttivita attivita={a} />
           </Cella>
           <Cella className={coloreStato[a.stato]}>{a.stato}</Cella>
           <Cella>{a.assegnatario}</Cella>

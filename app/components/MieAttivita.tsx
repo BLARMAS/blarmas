@@ -8,6 +8,7 @@ import { eScaduta, type Attivita, type Stato } from "../lib/tipi";
 import { useRuoli } from "./SessioneContext";
 import Statistica from "./ui/Statistica";
 import PannelloAttivita from "./progetti/PannelloAttivita";
+import { ContatoreSottoAttivita } from "./progetti/SottoAttivita";
 
 // Colori dello stato (gli stessi del pannello dell'attività)
 const statoClasse = {
@@ -198,6 +199,7 @@ export default function MieAttivita({
                         {v.progettoNome}
                       </span>
                     </p>
+                    <ContatoreSottoAttivita attivita={v} />
                   </div>
                   {/* Stato e scadenza: due etichette arrotondate, della stessa altezza e vicine tra loro */}
                   <div className="flex flex-wrap items-center gap-2">

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { eScaduta, formattaOre, oreRestantiAttivita, stati, type Attivita, type Stato } from "../../lib/tipi";
 import { formattaData } from "../../lib/date";
+import { ContatoreSottoAttivita } from "./SottoAttivita";
 
 type BachecaProps = {
   attivita: Attivita[];
@@ -101,6 +102,9 @@ export default function Bacheca({ attivita, oggi, onApri, onSposta, puoSpostare 
                         Restano {formattaOre(oreRestantiAttivita(a) ?? 0)} su {formattaOre(a.ore)}
                       </span>
                     )}
+                    <span className="mt-1 block">
+                      <ContatoreSottoAttivita attivita={a} />
+                    </span>
                   </button>
                 </li>
               ))}

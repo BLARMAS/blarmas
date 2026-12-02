@@ -6,8 +6,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { creaClientBrowser } from "../../lib/supabase/client";
 import {
   eScaduta,
-  formattaEffort,
   formattaOre,
+  formattaOreEGiorni,
   iniziali,
   oreRestantiAttivita,
   stati,
@@ -22,6 +22,7 @@ import Bottone from "../ui/Bottone";
 import FinestraConferma from "../ui/FinestraConferma";
 import { useBloccoFocus } from "../ui/useBloccoFocus";
 import { FinestraNuovaAttivita } from "./NuovaAttivita";
+import SezioneSottoAttivita from "./SottoAttivita";
 
 type PannelloProps = {
   attivita: Attivita;
@@ -37,7 +38,7 @@ function testoRestanti(a: Attivita) {
   if (a.oreConsumate > a.ore!)
     return `Superate di ${formattaOre(a.oreConsumate - a.ore!)}`;
   if (a.stato === "Fatto") return "0 h (attività conclusa)";
-  return formattaEffort(restanti);
+  return formattaOreEGiorni(restanti);
 }
 
 const tonoStato = {
@@ -233,7 +234,7 @@ export default function PannelloAttivita({
               <dt className="text-xs text-testo-sec">Effort</dt>
               <dd className="font-semibold">
                 {attivita.ore !== null
-                  ? formattaEffort(attivita.ore)
+                  ? formattaOreEGiorni(attivita.ore)
                   : "Non indicato"}
               </dd>
             </div>
@@ -241,7 +242,7 @@ export default function PannelloAttivita({
               <dt className="text-xs text-testo-sec">Consumate</dt>
               <dd className="font-semibold">
                 {attivita.oreConsumate > 0
-                  ? formattaEffort(attivita.oreConsumate)
+                  ? formattaOreEGiorni(attivita.oreConsumate)
                   : "Nessuna"}
               </dd>
             </div>
@@ -293,9 +294,11 @@ export default function PannelloAttivita({
           </div>
         )}
 
-        <section aria-labelledby={`${idTitolo}-altro`} className="mt-5">
-          <h3 id={`${idTitolo}-altro`} className="text-[15px] font-bold">
-            Sotto-attività e commenti
+        <SezioneSottoAttivita attivita={attivita} oggi={oggi} />
+
+        <section aria-labelledby={`${idTitolo}-commenti`} className="mt-5">
+          <h3 id={`${idTitolo}-commenti`} className="text-[15px] font-bold">
+            Commenti
           </h3>
           <p className="mt-1 text-[15px] text-testo-sec">
             Disponibili prossimamente.

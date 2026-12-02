@@ -38,6 +38,8 @@ export type Attivita = {
   oreConsumate: number; // ore già consumate su questa attività (0 se nessuna)
   assegnatarioId: string | null;
   assegnatario: string; // nome da mostrare ("Nessuno" se non assegnata)
+  padreId: string | null; // l'attività madre, se questa è una sotto-attività
+  sottoAttivita: Attivita[]; // le sue sotto-attività (vuoto per una sotto-attività)
 };
 
 export type StatoMembro = "attivo" | "invitato" | "sospeso";
@@ -68,9 +70,10 @@ export type Sessione = {
   ruolo: Ruolo;
   organizzazioneId: string;
   organizzazioneNome: string;
+  sottoAttivitaDisponibili: boolean; // vero solo se il database ha le sotto-attività (migrazione applicata)
   organizzazioni: { id: string; nome: string }[]; // tutte quelle di cui fa parte
   membri: Membro[]; // le persone dell'organizzazione
-  progetti: { id: string; nome: string; ore: number | null; orePianificate: number }[]; // per i menu a tendina e per avvisare se si superano le ore
+  progetti: { id: string; nome: string; ore: number | null; orePianificate: number; inizio: string | null; scadenza: string | null }[]; // per i menu a tendina, per avvisare se si superano le ore e per le date di partenza di una nuova attività
 };
 
 export const nomeMembro = (m: Pick<Membro, "nome" | "email">) => m.nome || m.email || "Senza nome";
@@ -104,6 +107,8 @@ export const formattaNumero = (n: number) => n.toLocaleString("it-IT", { maximum
 // 96 -> "96 h"
 export const formattaOre = (ore: number) => `${formattaNumero(ore)} h`;
 // 96 -> "12 gg (96 h)"
+// Prima le ore e, tra parentesi, i giorni: "24 h (3 gg)"
+export const formattaOreEGiorni = (ore: number) => `${formattaOre(ore)} (${formattaNumero(oreInGiorni(ore))} gg)`;
 export const formattaEffort = (ore: number) => `${formattaNumero(oreInGiorni(ore))} gg (${formattaOre(ore)})`;
 
 // Ore che restano su un'attività: assegnate meno consumate. Se è conclusa non resta niente; senza ore assegnate non si sa.

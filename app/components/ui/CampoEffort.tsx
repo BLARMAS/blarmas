@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  formattaNumero,
+  formattaOreEGiorni,
   giorniInOre,
   oreInGiorni,
   ORE_PER_GIORNO,
@@ -15,6 +15,7 @@ type Props = {
   etichetta: string;
   oreIniziali?: number | null;
   onCambia?: (ore: number | null) => void; // avvisa chi sta sopra quando il valore (in ore) cambia
+  oreAlPrimoPosto?: boolean; // se vero: si parte dalle ore (h) e il bottone "h" sta prima di "gg"
 };
 
 const arrotonda = (n: number) => Math.round(n * 100) / 100;
@@ -27,15 +28,16 @@ export default function CampoEffort({
   etichetta,
   oreIniziali = null,
   onCambia,
+  oreAlPrimoPosto = false,
 }: Props) {
-  const [unita, setUnita] = useState<Unita>("gg");
+  const [unita, setUnita] = useState<Unita>(oreAlPrimoPosto ? "h" : "gg");
   const [ore, setOre] = useState<number | null>(oreIniziali); // il valore vero, in ore
   // Il numero scritto nel campo, con la virgola come si usa in italiano (8,5)
   const mostra = (o: number | null, u: Unita) =>
     o === null
       ? ""
       : String(arrotonda(u === "gg" ? oreInGiorni(o) : o)).replace(".", ",");
-  const [testo, setTesto] = useState(mostra(oreIniziali, "gg")); // ciò che si vede scritto nel campo
+  const [testo, setTesto] = useState(mostra(oreIniziali, oreAlPrimoPosto ? "h" : "gg")); // ciò che si vede scritto nel campo
 
   // Si scrive con la virgola o con il punto (8,5 oppure 8.5): sono ammessi solo cifre e un separatore
   function cambiaTesto(scritto: string) {
@@ -90,8 +92,17 @@ export default function CampoEffort({
           role="group"
           aria-label="Unità di misura"
         >
-          {bottone("gg", "gg")}
-          {bottone("h", "h")}
+          {oreAlPrimoPosto ? (
+            <>
+              {bottone("h", "h")}
+              {bottone("gg", "gg")}
+            </>
+          ) : (
+            <>
+              {bottone("gg", "gg")}
+              {bottone("h", "h")}
+            </>
+          )}
         </div>
       </div>
       {/* L'altra unità, calcolata (1 giorno = 8 ore). Il valore vero viaggia nel campo nascosto */}
@@ -102,9 +113,7 @@ export default function CampoEffort({
       >
         {ore === null
           ? `1 giorno = ${ORE_PER_GIORNO} ore`
-          : unita === "gg"
-            ? `= ${formattaNumero(ore)} h`
-            : `= ${formattaNumero(oreInGiorni(ore))} gg`}
+          : `= ${formattaOreEGiorni(ore)}`}
       </p>
       <input type="hidden" name={id} value={ore ?? ""} />
     </div>
