@@ -242,13 +242,13 @@ export function FinestraNuovaAttivita({
           </div>
           <CampoEffort
             id="attivita-effort"
-            etichetta="Effort dell'attività (ore assegnate)"
+            etichetta="Effort dell'attività"
             oreIniziali={attivita?.ore}
             onCambia={setOreAssegnate}
           />
           <CampoEffort
             id="attivita-consumate"
-            etichetta="Ore già consumate"
+            etichetta="Effort già consumato"
             oreIniziali={attivita?.oreConsumate ?? 0}
             onCambia={setOreConsumate}
           />
